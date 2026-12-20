@@ -1,6 +1,6 @@
 import type { PublicSettings } from './api/types.ts';
-import { log } from './log.ts';
 import type { Session } from './session.ts';
+import { log } from './log.ts';
 
 const TTL_MS = 5 * 60_000;
 

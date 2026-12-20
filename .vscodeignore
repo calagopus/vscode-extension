@@ -6,4 +6,5 @@ tsconfig.json
 *.map
 .gitignore
 .github/
-biome.json
+.oxlintrc.json
+.oxfmtrc.json

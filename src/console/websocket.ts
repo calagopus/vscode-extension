@@ -1,10 +1,10 @@
-import { EventEmitter } from 'node:events';
 import { decode, encode } from '@msgpack/msgpack';
+import { EventEmitter } from 'node:events';
 import WebSocket from 'ws';
 import type { WebsocketCredentials } from '../api/types.ts';
+import type { Session } from '../session.ts';
 import { toBase64 } from '../collab/base64.ts';
 import { log } from '../log.ts';
-import type { Session } from '../session.ts';
 
 const MSGPACK_PROBE = 'msgpack-probe';
 const NEGOTIATION_TIMEOUT_MS = 10_000;

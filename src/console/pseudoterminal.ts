@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
 import type { PowerState } from '../api/types.ts';
-import { log } from '../log.ts';
 import type { MountedServer } from '../servers.ts';
 import type { SettingsCache } from '../settings.ts';
 import type { WingsSocketHub, WingsSocketLease } from '../wings/socketHub.ts';
+import { log } from '../log.ts';
 
 const DEFAULT_PRELUDE = 'container@calagopus~';
 

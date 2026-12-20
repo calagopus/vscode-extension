@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
 import type { PanelClient } from './api/client.ts';
+import type { Session } from './session.ts';
 import { serverUri } from './fs/fileSystemProvider.ts';
 import { log } from './log.ts';
 import { type MountedServer, mountWillReload, openServerFolder, shortId } from './servers.ts';
-import type { Session } from './session.ts';
 
 export const PENDING_CONSOLE_KEY = 'calagopus.pendingConsole';
 export const PENDING_EXPLORER_KEY = 'calagopus.pendingExplorer';

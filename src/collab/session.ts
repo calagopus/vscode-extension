@@ -1,9 +1,9 @@
 import type * as vscode from 'vscode';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
+import type { WingsSocketLease } from '../wings/socketHub.ts';
 import { log } from '../log.ts';
 import { binaryArg, structuredArg } from '../wings/args.ts';
-import type { WingsSocketLease } from '../wings/socketHub.ts';
 import { CursorDecorations, cursorColor } from './cursors.ts';
 import { TextBinding } from './textBinding.ts';
 

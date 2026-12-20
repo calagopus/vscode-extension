@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
 import type { PowerAction, PowerState, ResourceUsage } from './api/types.ts';
+import type { Session } from './session.ts';
 import { ConsoleSocket } from './console/websocket.ts';
 import { formatBytes } from './format.ts';
 import { decodeAuthority } from './fs/fileSystemProvider.ts';
 import { log } from './log.ts';
 import { shortId } from './servers.ts';
-import type { Session } from './session.ts';
 import { structuredArg } from './wings/args.ts';
 
 interface ServerEntry {

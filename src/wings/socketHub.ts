@@ -1,5 +1,5 @@
-import { ConsoleSocket } from '../console/websocket.ts';
 import type { Session } from '../session.ts';
+import { ConsoleSocket } from '../console/websocket.ts';
 
 export class WingsSocketHub {
   private readonly entries = new Map<string, Entry>();

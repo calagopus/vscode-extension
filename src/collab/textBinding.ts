@@ -1,5 +1,5 @@
-import * as vscode from 'vscode';
 import type * as Y from 'yjs';
+import * as vscode from 'vscode';
 import { log } from '../log.ts';
 
 const REMOTE_ORIGIN = 'remote';

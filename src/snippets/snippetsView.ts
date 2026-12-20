@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
 import type { CommandSnippet } from '../api/types.ts';
+import type { Session } from '../session.ts';
 import { activeConsole, consoleFor } from '../console/pseudoterminal.ts';
 import { log } from '../log.ts';
 import { type MountedServer, mountedServers } from '../servers.ts';
-import type { Session } from '../session.ts';
 
 interface EggScope {
   server: MountedServer;

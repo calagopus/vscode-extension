@@ -1,6 +1,6 @@
+import type { AddressInfo } from 'node:net';
 import * as crypto from 'node:crypto';
 import * as http from 'node:http';
-import type { AddressInfo } from 'node:net';
 import * as vscode from 'vscode';
 import { callbackPage } from './authPage.ts';
 import { log } from './log.ts';

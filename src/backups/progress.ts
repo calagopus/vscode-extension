@@ -1,12 +1,12 @@
 import * as vscode from 'vscode';
 import type { BackupCompleted, BackupDeleted, BackupProgress } from '../api/types.ts';
-import { formatBytes } from '../format.ts';
 import type { CalagopusFileSystem, ServerRef } from '../fs/fileSystemProvider.ts';
+import type { Session } from '../session.ts';
+import type { WingsSocketHub, WingsSocketLease } from '../wings/socketHub.ts';
+import { formatBytes } from '../format.ts';
 import { log } from '../log.ts';
 import { mountedServers, shortId, workspaceServers } from '../servers.ts';
-import type { Session } from '../session.ts';
 import { structuredArg } from '../wings/args.ts';
-import type { WingsSocketHub, WingsSocketLease } from '../wings/socketHub.ts';
 
 const STALE_MS = 5000;
 const SWEEP_INTERVAL_MS = 2000;
@@ -88,7 +88,7 @@ export class BackupProgressTracker {
       }
     }
 
-    for (const [key, lease] of [...this.leases]) {
+    for (const [key, lease] of this.leases) {
       if (!wanted.has(key)) {
         lease.release();
         this.leases.delete(key);
@@ -239,7 +239,7 @@ export class BackupProgressTracker {
 
   private sweep(): void {
     const now = Date.now();
-    for (const [key, tracked] of [...this.tracked]) {
+    for (const [key, tracked] of this.tracked) {
       if (now - tracked.lastTickAt <= STALE_MS) {
         continue;
       }

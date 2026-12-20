@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
+import type { Session } from '../session.ts';
+import type { WingsSocketHub } from '../wings/socketHub.ts';
 import { decodeAuthority, refOf } from '../fs/fileSystemProvider.ts';
 import { log } from '../log.ts';
 import { basename } from '../paths.ts';
-import type { Session } from '../session.ts';
-import type { WingsSocketHub } from '../wings/socketHub.ts';
 import { CollabConflictError, type CollabParticipant, CollabSession } from './session.ts';
 
 const CONFIG_KEY = 'calagopus.collaboration.enabled';

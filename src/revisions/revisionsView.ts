@@ -1,10 +1,10 @@
 import * as vscode from 'vscode';
 import type { FileRevision } from '../api/types.ts';
+import type { Session } from '../session.ts';
 import { formatBytes } from '../format.ts';
 import { decodeAuthority, refOf } from '../fs/fileSystemProvider.ts';
 import { log } from '../log.ts';
 import { basename } from '../paths.ts';
-import type { Session } from '../session.ts';
 
 export const REVISION_SCHEME = 'calagopus-revision';
 

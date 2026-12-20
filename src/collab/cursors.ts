@@ -1,5 +1,5 @@
-import * as vscode from 'vscode';
 import type { Awareness } from 'y-protocols/awareness';
+import * as vscode from 'vscode';
 import * as Y from 'yjs';
 
 const CURSOR_COLORS = ['#e03131', '#c2255c', '#9c36b5', '#3b5bdb', '#1971c2', '#099268', '#e8590c', '#f08c00'];

@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
 import type { PanelClient } from './api/client.ts';
 import type { Server } from './api/types.ts';
+import type { Session } from './session.ts';
 import { decodeAuthority, type ServerRef, serverUri } from './fs/fileSystemProvider.ts';
 import { log } from './log.ts';
-import type { Session } from './session.ts';
 
 export interface MountedServer {
   origin: string;

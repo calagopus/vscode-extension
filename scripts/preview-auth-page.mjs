@@ -1,5 +1,5 @@
-import * as http from 'node:http';
 import esbuild from 'esbuild';
+import * as http from 'node:http';
 
 const PORT = Number(process.env.PORT ?? 8899);
 

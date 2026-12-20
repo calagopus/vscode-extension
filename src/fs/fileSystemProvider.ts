@@ -1,14 +1,14 @@
 import * as vscode from 'vscode';
-import { ApiError, type PanelClient, type UploadOptions } from '../api/client.ts';
 import type { DirectoryEntry } from '../api/types.ts';
 import type { CollabRegistry } from '../collab/collabManager.ts';
-import { CollabConflictError } from '../collab/session.ts';
 import type { FileOperationTracker } from '../files/operations.ts';
+import type { Session } from '../session.ts';
+import type { SettingsCache } from '../settings.ts';
+import { ApiError, type PanelClient, type UploadOptions } from '../api/client.ts';
+import { CollabConflictError } from '../collab/session.ts';
 import { formatBytes } from '../format.ts';
 import { log } from '../log.ts';
 import { joinPath, splitPath } from '../paths.ts';
-import type { Session } from '../session.ts';
-import type { SettingsCache } from '../settings.ts';
 
 export interface ServerRef {
   origin: string;
@@ -196,7 +196,7 @@ export class CalagopusFileSystem implements vscode.FileSystemProvider {
   invalidateServer(ref: ServerRef): void {
     const prefix = `${ref.origin}\0${ref.server}\0`;
     const changes: vscode.FileChangeEvent[] = [];
-    for (const key of [...this.cache.keys()]) {
+    for (const key of this.cache.keys()) {
       if (!key.startsWith(prefix)) {
         continue;
       }

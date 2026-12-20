@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
-import { ApiError } from '../api/client.ts';
 import type { ContentMatches, FileSearchFilters, FileSearchResponse } from '../api/types.ts';
-import { decodeAuthority } from '../fs/fileSystemProvider.ts';
 import type { Session } from '../session.ts';
+import { ApiError } from '../api/client.ts';
+import { decodeAuthority } from '../fs/fileSystemProvider.ts';
 
 const CONTENT_SEARCH_SIZE = Number.MAX_SAFE_INTEGER;
 const CONTEXT_MAX_MATCHES = 100;

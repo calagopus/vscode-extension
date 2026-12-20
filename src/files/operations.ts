@@ -1,13 +1,13 @@
 import * as vscode from 'vscode';
 import type { FileOperation } from '../api/types.ts';
-import { formatBytes } from '../format.ts';
 import type { CalagopusFileSystem, ServerRef } from '../fs/fileSystemProvider.ts';
+import type { Session } from '../session.ts';
+import type { WingsSocketHub, WingsSocketLease } from '../wings/socketHub.ts';
+import { formatBytes } from '../format.ts';
 import { log } from '../log.ts';
 import { basename, dirname } from '../paths.ts';
 import { workspaceServers } from '../servers.ts';
-import type { Session } from '../session.ts';
 import { structuredArg } from '../wings/args.ts';
-import type { WingsSocketHub, WingsSocketLease } from '../wings/socketHub.ts';
 
 const STALE_MS = 5000;
 const SWEEP_INTERVAL_MS = 2000;
@@ -131,7 +131,7 @@ export class FileOperationTracker {
       }
     }
 
-    for (const [key, lease] of [...this.leases]) {
+    for (const [key, lease] of this.leases) {
       if (!wanted.has(key)) {
         lease.release();
         this.leases.delete(key);
@@ -292,7 +292,7 @@ export class FileOperationTracker {
 
   private sweep(): void {
     const now = Date.now();
-    for (const tracked of [...this.ops.values()]) {
+    for (const tracked of this.ops.values()) {
       if (now - tracked.lastTickAt <= STALE_MS) {
         continue;
       }
@@ -300,7 +300,7 @@ export class FileOperationTracker {
       this.abandon(tracked.ref, tracked.uuid);
     }
 
-    for (const [key, awaiter] of [...this.awaited]) {
+    for (const [key, awaiter] of this.awaited) {
       if (this.ops.has(key) || now - awaiter.registeredAt <= REGISTER_GRACE_MS) {
         continue;
       }

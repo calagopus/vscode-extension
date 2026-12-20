@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
 import type { ChmodFile } from '../api/types.ts';
+import type { Session } from '../session.ts';
+import type { FileOperationTracker } from './operations.ts';
 import { type CalagopusFileSystem, refOf } from '../fs/fileSystemProvider.ts';
 import { log } from '../log.ts';
 import { basename, dirname } from '../paths.ts';
-import type { Session } from '../session.ts';
 import { ARCHIVE_FORMATS, generateArchiveName } from './archive.ts';
-import type { FileOperationTracker } from './operations.ts';
 
 interface FormatPick extends vscode.QuickPickItem {
   index: number;

@@ -19,15 +19,15 @@ Browse and edit [Calagopus](https://calagopus.com) server files and access the s
 
 ## Commands
 
-| Command | Description |
-| --- | --- |
-| `Calagopus: Sign In` | Authenticate with your Calagopus panel. |
-| `Calagopus: Sign Out` | Clear stored credentials. |
-| `Calagopus: Open Server Files` | Pick a server and mount its files as a workspace folder. |
-| `Calagopus: Open Server Console` | Pick a server and attach to its console. |
-| `Calagopus: Server Power Action` | Start, stop, restart, or kill the active server. |
-| `Calagopus: Enable File Collaboration` | Turn on real-time collaborative editing. |
-| `Calagopus: Disable File Collaboration` | Turn off real-time collaborative editing. |
+| Command                                 | Description                                              |
+| --------------------------------------- | -------------------------------------------------------- |
+| `Calagopus: Sign In`                    | Authenticate with your Calagopus panel.                  |
+| `Calagopus: Sign Out`                   | Clear stored credentials.                                |
+| `Calagopus: Open Server Files`          | Pick a server and mount its files as a workspace folder. |
+| `Calagopus: Open Server Console`        | Pick a server and attach to its console.                 |
+| `Calagopus: Server Power Action`        | Start, stop, restart, or kill the active server.         |
+| `Calagopus: Enable File Collaboration`  | Turn on real-time collaborative editing.                 |
+| `Calagopus: Disable File Collaboration` | Turn off real-time collaborative editing.                |
 
 The **File History** view also contributes context commands (Refresh, View Diff Against Current File, Compare to Previous Revision, Restore Revision into Editor) that appear on its items rather than in the command palette.
 
@@ -39,13 +39,13 @@ The extension registers a `calagopus` URI handler. Open a server (mounting its f
 vscode://calagopus.calagopus/open?origin=<panel-url>&server=<server-uuid>
 ```
 
-| Param | Description |
-| --- | --- |
-| `origin` | Panel base URL, e.g. `https://panel.example.com`. Required. |
-| `server` | Server UUID. Required. |
-| `apiKey` | Optional API key for an ephemeral, non-persisted session. |
-| `console` | When truthy (`1`/`true`), also attach to the server console. |
-| `file` | Optional path (relative to the server root) to open in the editor after mounting. |
+| Param     | Description                                                                       |
+| --------- | --------------------------------------------------------------------------------- |
+| `origin`  | Panel base URL, e.g. `https://panel.example.com`. Required.                       |
+| `server`  | Server UUID. Required.                                                            |
+| `apiKey`  | Optional API key for an ephemeral, non-persisted session.                         |
+| `console` | When truthy (`1`/`true`), also attach to the server console.                      |
+| `file`    | Optional path (relative to the server root) to open in the editor after mounting. |
 
 When the link opens into a fresh window, the file explorer is revealed automatically.
 
