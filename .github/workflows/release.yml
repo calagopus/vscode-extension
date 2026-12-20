@@ -125,7 +125,7 @@ jobs:
           node-version: '24'
 
       - name: Publish to VS Code Marketplace
-        run: npx --yes @vscode/vsce@^4 publish --oidc --packagePath dist/${{ env.PROJECT_NAME }}.vsix
+        run: npx --yes @vscode/vsce@^4 publish --oidc --allow-proposed-apis textSearchProvider2 fileSearchProvider2 --packagePath dist/${{ env.PROJECT_NAME }}.vsix
 
       - name: Publish to Open VSX
         if: env.OVSX_PAT != ''
