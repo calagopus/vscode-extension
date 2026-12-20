@@ -2,12 +2,12 @@ import type * as vscode from 'vscode';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { log } from '../log.ts';
+import { binaryArg, structuredArg } from '../wings/args.ts';
 import type { WingsSocketLease } from '../wings/socketHub.ts';
-import { fromBase64, toBase64 } from './base64.ts';
 import { CursorDecorations, cursorColor } from './cursors.ts';
 import { TextBinding } from './textBinding.ts';
 
-const UPDATE_CHUNK_SIZE = 16 * 1024;
+const UPDATE_CHUNK_SIZE = 12 * 1024;
 const SAVE_TIMEOUT_MS = 15_000;
 
 let nextEditorId = 0;
@@ -61,7 +61,7 @@ export class CollabSession {
   private conflictState: CollabConflict | null = null;
   private sessionKey: string | null = null;
   private syncedEpoch: string | null = null;
-  private pendingUpdates: [string, string][] = [];
+  private pendingUpdates: [string, Uint8Array][] = [];
   private readonly pendingSaves = new Set<{
     resolve: () => void;
     reject: (err: Error) => void;
@@ -196,7 +196,13 @@ export class CollabSession {
     return normalized === normalizePath(this.path) || normalized === this.sessionKey;
   }
 
-  private onSync = (syncPath: string, state: string, meta?: string, rawPath?: string, stateVector?: string): void => {
+  private onSync = (
+    syncPath: string,
+    state: unknown,
+    meta?: unknown,
+    rawPath?: string,
+    stateVector?: unknown,
+  ): void => {
     const rawMatches = rawPath !== undefined && normalizePath(rawPath) === normalizePath(this.path);
     if (this.disposed || (!rawMatches && !this.matches(syncPath))) {
       return;
@@ -206,7 +212,9 @@ export class CollabSession {
     let conflict: CollabConflict | null = null;
     let epoch: string | null = null;
     try {
-      const parsed = JSON.parse(meta ?? '{}');
+      const parsed = structuredArg<{ dirty?: unknown; conflict?: CollabConflict | null; epoch?: unknown }>(
+        meta ?? '{}',
+      );
       dirty = Boolean(parsed.dirty);
       conflict = parsed.conflict ?? null;
       epoch = typeof parsed.epoch === 'string' ? parsed.epoch : null;
@@ -217,9 +225,9 @@ export class CollabSession {
     const existing = this.doc;
     if (existing && stateVector && epoch !== null && epoch === this.syncedEpoch) {
       this.sessionKey = normalizePath(syncPath);
-      Y.applyUpdate(existing, fromBase64(state), 'remote');
+      Y.applyUpdate(existing, binaryArg(state), 'remote');
 
-      this.sendUpdate(Y.encodeStateAsUpdate(existing, fromBase64(stateVector)));
+      this.sendUpdate(Y.encodeStateAsUpdate(existing, binaryArg(stateVector)));
       this.setConflict(conflict);
 
       if (this.pendingSaves.size > 0) {
@@ -244,7 +252,7 @@ export class CollabSession {
     this.syncedEpoch = epoch;
 
     const doc = new Y.Doc();
-    Y.applyUpdate(doc, fromBase64(state), 'remote');
+    Y.applyUpdate(doc, binaryArg(state), 'remote');
 
     const awareness = new Awareness(doc);
     awareness.setLocalStateField('user', {
@@ -261,7 +269,7 @@ export class CollabSession {
           return;
         }
         const changed = added.concat(updated, removed);
-        this.lease.send('file collab awareness', [this.path, toBase64(encodeAwarenessUpdate(awareness, changed))]);
+        this.lease.send('file collab awareness', [this.path, encodeAwarenessUpdate(awareness, changed)]);
       },
     );
 
@@ -272,53 +280,53 @@ export class CollabSession {
 
     for (const [updatePath, update] of this.pendingUpdates) {
       if (this.matches(updatePath)) {
-        Y.applyUpdate(doc, fromBase64(update), 'remote');
+        Y.applyUpdate(doc, update, 'remote');
       }
     }
     this.pendingUpdates = [];
 
-    this.lease.send('file collab awareness', [this.path, toBase64(encodeAwarenessUpdate(awareness, [doc.clientID]))]);
+    this.lease.send('file collab awareness', [this.path, encodeAwarenessUpdate(awareness, [doc.clientID])]);
 
     this.callbacks.onActiveChange();
     log.info(`collab: session active for ${this.path}`);
   };
 
-  private onUpdate = (updatePath: string, update: string): void => {
+  private onUpdate = (updatePath: string, update: unknown): void => {
     if (this.disposed) {
       return;
     }
     if (!this.doc) {
       if (this.pendingUpdates.length < 64) {
-        this.pendingUpdates.push([updatePath, update]);
+        this.pendingUpdates.push([updatePath, binaryArg(update).slice()]);
       }
       return;
     }
     if (!this.matches(updatePath)) {
       return;
     }
-    Y.applyUpdate(this.doc, fromBase64(update), 'remote');
+    Y.applyUpdate(this.doc, binaryArg(update), 'remote');
     this.setDirty(true);
   };
 
-  private onAwareness = (awarenessPath: string, update: string): void => {
+  private onAwareness = (awarenessPath: string, update: unknown): void => {
     if (this.disposed || !this.matches(awarenessPath) || !this.awareness) {
       return;
     }
-    applyAwarenessUpdate(this.awareness, fromBase64(update), 'remote');
+    applyAwarenessUpdate(this.awareness, binaryArg(update), 'remote');
   };
 
-  private onParticipants = (participantsPath: string, data: string): void => {
+  private onParticipants = (participantsPath: string, data: unknown): void => {
     if (this.disposed || !this.matches(participantsPath)) {
       return;
     }
     try {
-      this.callbacks.onParticipants(JSON.parse(data) as CollabParticipant[]);
+      this.callbacks.onParticipants(structuredArg<CollabParticipant[]>(data));
     } catch {
       // ignore
     }
   };
 
-  private onSaved = (savedPath: string, data: string): void => {
+  private onSaved = (savedPath: string, data: unknown): void => {
     if (!this.matches(savedPath)) {
       return;
     }
@@ -333,21 +341,21 @@ export class CollabSession {
 
     let revisionId: number | null = null;
     try {
-      revisionId = (JSON.parse(data) as { revision_id?: number | null }).revision_id ?? null;
+      revisionId = structuredArg<{ revision_id?: number | null }>(data).revision_id ?? null;
     } catch {
       // ignore
     }
     this.callbacks.onSaved(revisionId);
   };
 
-  private onConflictEvent = (conflictPath: string, data?: string): void => {
+  private onConflictEvent = (conflictPath: string, data?: unknown): void => {
     if (this.disposed || !this.matches(conflictPath)) {
       return;
     }
 
     let conflict: CollabConflict | null = null;
     try {
-      conflict = (JSON.parse(data ?? 'null') as CollabConflict | null) ?? null;
+      conflict = structuredArg<CollabConflict | null>(data ?? 'null') ?? null;
     } catch {
       // ignore
     }
@@ -398,13 +406,12 @@ export class CollabSession {
   private sendUpdate(update: Uint8Array): void {
     this.setDirty(true);
     this.localEdits = true;
-    const encoded = toBase64(update);
-    for (let i = 0; i < encoded.length; i += UPDATE_CHUNK_SIZE) {
-      const finished = i + UPDATE_CHUNK_SIZE >= encoded.length;
+    for (let i = 0; i < update.length; i += UPDATE_CHUNK_SIZE) {
+      const finished = i + UPDATE_CHUNK_SIZE >= update.length;
       this.lease.send('file collab update', [
         this.path,
         finished ? '1' : '0',
-        encoded.slice(i, i + UPDATE_CHUNK_SIZE),
+        update.subarray(i, i + UPDATE_CHUNK_SIZE),
         this.editorId,
       ]);
     }

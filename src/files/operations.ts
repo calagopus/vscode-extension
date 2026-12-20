@@ -6,6 +6,7 @@ import { log } from '../log.ts';
 import { basename, dirname } from '../paths.ts';
 import { workspaceServers } from '../servers.ts';
 import type { Session } from '../session.ts';
+import { structuredArg } from '../wings/args.ts';
 import type { WingsSocketHub, WingsSocketLease } from '../wings/socketHub.ts';
 
 const STALE_MS = 5000;
@@ -142,7 +143,7 @@ export class FileOperationTracker {
         continue;
       }
       const lease = this.hub.acquire(ref.origin, ref.server);
-      lease.on('operation progress', (uuid: string, raw: string) => this.onProgress(ref, uuid, raw));
+      lease.on('operation progress', (uuid: string, raw: unknown) => this.onProgress(ref, uuid, raw));
       lease.on('operation completed', (uuid: string) => this.settle(ref, uuid));
       lease.on('operation error', (uuid: string, message: string) => this.settle(ref, uuid, message));
       this.leases.set(key, lease);
@@ -192,10 +193,10 @@ export class FileOperationTracker {
     this.tombstones.clear();
   }
 
-  private onProgress(ref: ServerRef, uuid: string, raw: string): void {
+  private onProgress(ref: ServerRef, uuid: string, raw: unknown): void {
     let operation: FileOperation;
     try {
-      operation = JSON.parse(raw) as FileOperation;
+      operation = structuredArg<FileOperation>(raw);
     } catch {
       log.debug(`operations: unparseable progress payload for ${uuid}`);
       return;

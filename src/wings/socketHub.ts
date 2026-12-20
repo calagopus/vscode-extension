@@ -90,7 +90,7 @@ export class WingsSocketLease {
     return this.entry.authed;
   }
 
-  send(event: string, args: string[] = []): void {
+  send(event: string, args: unknown[] = []): void {
     this.entry.socket.send(event, args);
   }
 

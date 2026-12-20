@@ -5,6 +5,7 @@ import type { CalagopusFileSystem, ServerRef } from '../fs/fileSystemProvider.ts
 import { log } from '../log.ts';
 import { mountedServers, shortId, workspaceServers } from '../servers.ts';
 import type { Session } from '../session.ts';
+import { structuredArg } from '../wings/args.ts';
 import type { WingsSocketHub, WingsSocketLease } from '../wings/socketHub.ts';
 
 const STALE_MS = 5000;
@@ -40,9 +41,9 @@ function serverSuffix(ref: ServerRef): string {
   return match ? ` on ${match.name}` : '';
 }
 
-function parse<T>(raw: string, what: string): T | null {
+function parse<T>(raw: unknown, what: string): T | null {
   try {
-    return JSON.parse(raw) as T;
+    return structuredArg<T>(raw);
   } catch {
     log.debug(`backups: unparseable ${what} payload`);
     return null;
@@ -100,11 +101,11 @@ export class BackupProgressTracker {
       }
       const lease = this.hub.acquire(ref.origin, ref.server);
       lease.on('backup started', (uuid: string) => this.onBackupStarted(ref, uuid));
-      lease.on('backup progress', (uuid: string, raw: string) => this.onBackupProgress(ref, uuid, raw));
-      lease.on('backup completed', (uuid: string, raw: string) => this.onBackupCompleted(ref, uuid, raw));
-      lease.on('backup deleted', (uuid: string, raw: string) => this.onBackupDeleted(ref, uuid, raw));
+      lease.on('backup progress', (uuid: string, raw: unknown) => this.onBackupProgress(ref, uuid, raw));
+      lease.on('backup completed', (uuid: string, raw: unknown) => this.onBackupCompleted(ref, uuid, raw));
+      lease.on('backup deleted', (uuid: string, raw: unknown) => this.onBackupDeleted(ref, uuid, raw));
       lease.on('backup restore started', () => this.onRestoreStarted(ref));
-      lease.on('backup restore progress', (raw: string) => this.onRestoreProgress(ref, raw));
+      lease.on('backup restore progress', (raw: unknown) => this.onRestoreProgress(ref, raw));
       lease.on('backup restore completed', (successful: string) => this.onRestoreCompleted(ref, successful));
       this.leases.set(key, lease);
     }
@@ -127,14 +128,14 @@ export class BackupProgressTracker {
     this.open(backupKey(ref, uuid), ref, `Creating backup ${shortId(uuid)}${serverSuffix(ref)}`);
   }
 
-  private onBackupProgress(ref: ServerRef, uuid: string, raw: string): void {
+  private onBackupProgress(ref: ServerRef, uuid: string, raw: unknown): void {
     const progress = parse<BackupProgress>(raw, 'backup progress');
     if (progress) {
       this.advance(backupKey(ref, uuid), ref, `Creating backup ${shortId(uuid)}${serverSuffix(ref)}`, progress);
     }
   }
 
-  private onBackupCompleted(ref: ServerRef, uuid: string, raw: string): void {
+  private onBackupCompleted(ref: ServerRef, uuid: string, raw: unknown): void {
     this.close(backupKey(ref, uuid));
 
     const completed = parse<BackupCompleted>(raw, 'backup completed');
@@ -151,7 +152,7 @@ export class BackupProgressTracker {
     }
   }
 
-  private onBackupDeleted(ref: ServerRef, uuid: string, raw: string): void {
+  private onBackupDeleted(ref: ServerRef, uuid: string, raw: unknown): void {
     const deleted = parse<BackupDeleted>(raw, 'backup deleted');
     if (deleted && !deleted.successful) {
       vscode.window.showErrorMessage(`Calagopus: deleting backup ${shortId(uuid)}${serverSuffix(ref)} failed.`);
@@ -162,7 +163,7 @@ export class BackupProgressTracker {
     this.open(restoreKey(ref), ref, `Restoring backup${serverSuffix(ref)}`);
   }
 
-  private onRestoreProgress(ref: ServerRef, raw: string): void {
+  private onRestoreProgress(ref: ServerRef, raw: unknown): void {
     const progress = parse<BackupProgress>(raw, 'backup restore progress');
     if (progress) {
       this.advance(restoreKey(ref), ref, `Restoring backup${serverSuffix(ref)}`, progress);

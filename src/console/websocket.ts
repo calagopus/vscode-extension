@@ -1,8 +1,25 @@
 import { EventEmitter } from 'node:events';
+import { decode, encode } from '@msgpack/msgpack';
 import WebSocket from 'ws';
 import type { WebsocketCredentials } from '../api/types.ts';
+import { toBase64 } from '../collab/base64.ts';
 import { log } from '../log.ts';
 import type { Session } from '../session.ts';
+
+const MSGPACK_PROBE = 'msgpack-probe';
+const NEGOTIATION_TIMEOUT_MS = 10_000;
+
+/**
+ * `negotiating` covers the window between asking wings for `msgpack` and learning whether it
+ * understood: wings acks the switch with `socket configured`, while older versions only answer
+ * the probe ping that follows it. Those stay in text mode.
+ */
+type TransmissionMode = 'unconfigured' | 'negotiating' | 'msgpack' | 'text';
+
+interface Frame {
+  event: string;
+  args: unknown[];
+}
 
 export class ConsoleSocket extends EventEmitter {
   private socket: WebSocket | null = null;
@@ -14,6 +31,9 @@ export class ConsoleSocket extends EventEmitter {
   private tokenRefreshTimer: NodeJS.Timeout | null = null;
   private lastTokenRefreshAt = 0;
   private authGapped = false;
+  private transmissionMode: TransmissionMode = 'unconfigured';
+  private negotiationTimer: NodeJS.Timeout | null = null;
+  private heldFrames: Frame[] = [];
 
   private readonly minBackoffMs = 1_000;
   private readonly maxBackoffMs = 20_000;
@@ -43,17 +63,75 @@ export class ConsoleSocket extends EventEmitter {
       clearTimeout(this.tokenRefreshTimer);
       this.tokenRefreshTimer = null;
     }
+    this.resetTransmissionMode();
     this.socket?.close(1000, 'client closing');
     this.socket = null;
   }
 
-  send(event: string, args: string[] = []): void {
+  send(event: string, args: unknown[] = []): void {
     if (this.authGapped && event !== 'auth') {
       return;
     }
-    if (this.socket?.readyState === WebSocket.OPEN) {
-      this.socket.send(JSON.stringify({ event, args }));
+
+    // wings decodes binary arguments by the mode it is in when the frame arrives, so frames
+    // carrying them wait until it is settled
+    if (this.transmissionMode === 'negotiating' && args.some((arg) => arg instanceof Uint8Array)) {
+      this.heldFrames.push({ event, args });
+      return;
     }
+
+    this.sendFrame({ event, args });
+  }
+
+  private sendFrame({ event, args }: Frame): void {
+    if (this.socket?.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    if (this.transmissionMode === 'msgpack') {
+      this.socket.send(encode([event, args]));
+    } else {
+      const encoded = args.map((arg) => (arg instanceof Uint8Array ? toBase64(arg) : arg));
+      this.socket.send(JSON.stringify({ event, args: encoded }));
+    }
+  }
+
+  private negotiateTransmissionMode(): void {
+    this.transmissionMode = 'negotiating';
+    this.sendFrame({ event: 'configure socket', args: ['transmission mode', 'msgpack'] });
+    this.sendFrame({ event: 'ping', args: [MSGPACK_PROBE] });
+
+    this.negotiationTimer = setTimeout(() => {
+      this.negotiationTimer = null;
+      if (this.transmissionMode === 'negotiating') {
+        this.resolveTransmissionMode('text');
+      }
+    }, NEGOTIATION_TIMEOUT_MS);
+  }
+
+  private resolveTransmissionMode(mode: 'msgpack' | 'text'): void {
+    if (this.negotiationTimer) {
+      clearTimeout(this.negotiationTimer);
+      this.negotiationTimer = null;
+    }
+
+    this.transmissionMode = mode;
+
+    const held = this.heldFrames;
+    this.heldFrames = [];
+    for (const frame of held) {
+      this.sendFrame(frame);
+    }
+  }
+
+  private resetTransmissionMode(): void {
+    if (this.negotiationTimer) {
+      clearTimeout(this.negotiationTimer);
+      this.negotiationTimer = null;
+    }
+
+    this.transmissionMode = 'unconfigured';
+    this.heldFrames = [];
   }
 
   sendCommand(command: string): void {
@@ -83,19 +161,21 @@ export class ConsoleSocket extends EventEmitter {
       this.reconnectAttempts = 0;
       this.tokenRefreshAttempts = 0;
       this.authGapped = false;
+      this.resetTransmissionMode();
       this.emit('CONNECTION_STATE', 'connected');
       socket.send(JSON.stringify({ event: 'auth', args: [credentials.token] }));
     });
 
     socket.on('message', (data, isBinary) => {
-      if (isBinary) {
-        return;
-      }
-
       let event: string;
-      let args: string[];
+      let args: unknown[];
       try {
-        ({ event, args } = JSON.parse(data.toString()) as { event: string; args: string[] });
+        if (isBinary) {
+          const bytes = Array.isArray(data) ? Buffer.concat(data) : new Uint8Array(data);
+          [event, args] = decode(bytes) as [string, unknown[]];
+        } else {
+          ({ event, args } = JSON.parse(data.toString()) as { event: string; args: unknown[] });
+        }
       } catch {
         return;
       }
@@ -104,6 +184,22 @@ export class ConsoleSocket extends EventEmitter {
         case 'auth success':
           this.tokenRefreshAttempts = 0;
           this.authGapped = false;
+          if (this.transmissionMode === 'unconfigured') {
+            this.negotiateTransmissionMode();
+          }
+          break;
+        case 'socket configured':
+          if (this.transmissionMode === 'negotiating' && args?.[0] === 'transmission mode' && args?.[1] === 'msgpack') {
+            this.resolveTransmissionMode('msgpack');
+          }
+          break;
+        case 'pong':
+          if (args?.[0] === MSGPACK_PROBE) {
+            if (this.transmissionMode === 'negotiating') {
+              this.resolveTransmissionMode('text');
+            }
+            return;
+          }
           break;
         case 'token expiring':
           void this.refreshToken();
@@ -114,7 +210,11 @@ export class ConsoleSocket extends EventEmitter {
           void this.refreshToken();
           break;
         case 'jwt error':
-          if (!(args?.[0] ?? '').toLowerCase().includes('token')) {
+          if (
+            !String(args?.[0] ?? '')
+              .toLowerCase()
+              .includes('token')
+          ) {
             this.emit('CONNECTION_ERROR', new Error(`Error from daemon: ${args?.[0]}`));
             break;
           }

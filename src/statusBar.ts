@@ -6,6 +6,7 @@ import { decodeAuthority } from './fs/fileSystemProvider.ts';
 import { log } from './log.ts';
 import { shortId } from './servers.ts';
 import type { Session } from './session.ts';
+import { structuredArg } from './wings/args.ts';
 
 interface ServerEntry {
   origin: string;
@@ -146,9 +147,9 @@ export class ServerStatusBar implements vscode.Disposable {
       entry.state = state;
       this.renderIfFocused(key);
     });
-    socket.on('stats', (raw: string) => {
+    socket.on('stats', (raw: unknown) => {
       try {
-        const stats = JSON.parse(raw) as ResourceUsage;
+        const stats = structuredArg<ResourceUsage>(raw);
         entry.stats = stats;
         entry.state = stats.state;
         this.renderIfFocused(key);
