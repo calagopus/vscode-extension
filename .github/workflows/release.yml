@@ -84,8 +84,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
     env:
-      VSCE_PAT: ${{ secrets.VSCE_PAT }}
       OVSX_PAT: ${{ secrets.OVSX_PAT }}
 
     steps:
@@ -119,9 +119,13 @@ jobs:
           name: ${{ env.PROJECT_NAME }}-vsix
           path: dist
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
       - name: Publish to VS Code Marketplace
-        if: env.VSCE_PAT != ''
-        run: npx --yes @vscode/vsce publish --packagePath dist/${{ env.PROJECT_NAME }}.vsix
+        run: npx --yes @vscode/vsce@^4 publish --oidc --packagePath dist/${{ env.PROJECT_NAME }}.vsix
 
       - name: Publish to Open VSX
         if: env.OVSX_PAT != ''
